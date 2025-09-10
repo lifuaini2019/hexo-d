@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hexo CMS - 测试页面</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        .feature {
+            margin: 1rem 0;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .btn {
+            background: #0366d6;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin: 0.5rem;
+        }
+        .btn:hover {
+            background: #0256cc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎉 Hexo CMS 部署成功！</h1>
+        
+        <div class="success">
+            应用已成功部署到 Cloud Foundry！<br>
+            访问地址: <strong>https://shy.cfapps.us10-001.hana.ondemand.com</strong>
+        </div>
+        
+        <div class="feature">
+            <h3>✅ 已完成的功能</h3>
+            <ul>
+                <li>🔐 GitHub OAuth 认证系统</li>
+                <li>📁 多仓库管理支持</li>
+                <li>📝 Markdown 文件在线编辑</li>
+                <li>🔄 自动同步到 GitHub</li>
+                <li>🎯 自定义同步路径</li>
+                <li>🔒 安全的权限控制</li>
+            </ul>
+        </div>
+        
+        <div class="feature">
+            <h3>🚀 使用说明</h3>
+            <ol>
+                <li>点击下方 "GitHub 登录" 按钮</li>
+                <li>授权应用访问你的 GitHub 仓库</li>
+                <li>选择要管理的仓库和分支</li>
+                <li>设置同步路径（默认：befe/source）</li>
+                <li>开始创建和编辑 Markdown 文件</li>
+            </ol>
+        </div>
+        
+        <div style="text-align: center; margin-top: 2rem;">
+            <a href="/auth/github" class="btn">🔐 使用 GitHub 登录</a>
+            <a href="/admin" class="btn">📝 进入管理后台</a>
+        </div>
+        
+        <div class="feature">
+            <h3>📋 技术栈</h3>
+            <ul>
+                <li><strong>后端:</strong> Go + 标准库</li>
+                <li><strong>前端:</strong> 原生 HTML/CSS/JavaScript</li>
+                <li><strong>认证:</strong> GitHub OAuth 2.0</li>
+                <li><strong>部署:</strong> Cloud Foundry</li>
+                <li><strong>存储:</strong> GitHub 仓库（无需数据库）</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>

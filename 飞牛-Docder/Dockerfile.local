@@ -1,0 +1,9 @@
+# 使用 distroless 静态镜像作为最终镜像，内置 CA 证书
+FROM gcr.io/distroless/static:nonroot
+WORKDIR /app
+# 拷入二进制与模板
+COPY bin/hexo-cms /app/hexo-cms
+COPY src/templates/ /app/templates/
+EXPOSE 6201
+USER nonroot:nonroot
+ENTRYPOINT ["/app/hexo-cms"]

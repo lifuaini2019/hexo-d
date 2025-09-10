@@ -1,0 +1,23 @@
+# 忽略本地编译文件
+hexo-cms
+*.log
+logs/
+.DS_Store
+*.pid
+
+# 忽略开发文件
+test.sh
+deploy-server.sh
+cf-deploy.sh
+界面布局说明.md
+项目完成总结.md
+🎉部署成功指南.md
+
+# 忽略Git文件
+.git/
+.gitignore
+
+# 忽略临时文件
+*.tmp
+*.temp
+nohup.out

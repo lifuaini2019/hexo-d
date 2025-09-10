@@ -1,0 +1,2320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>G仓库MD管理</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: white;
+            border-bottom: 1px solid #e1e4e8;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .user-name {
+            font-weight: 500;
+        }
+        
+        .logout-btn {
+            background: #dc3545;
+            color: white;
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+        
+        .main-container {
+            display: flex;
+            height: calc(100vh - 70px);
+        }
+        
+        .sidebar {
+            width: 350px;
+            min-width: 250px;
+            max-width: 600px;
+            background: white;
+            border-right: 1px solid #e1e4e8;
+            display: flex;
+            flex-direction: column;
+            resize: horizontal;
+            overflow: auto;
+        }
+        
+        .repo-selector {
+            padding: 1rem;
+            border-bottom: 1px solid #e1e4e8;
+            background: #f8f9fa;
+        }
+        
+        .form-group {
+            margin-bottom: 0.8rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.3rem;
+            font-weight: 500;
+            color: #333;
+            font-size: 0.9rem;
+        }
+        
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #d1d5da;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        
+        .file-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        
+        .file-item {
+            padding: 0.8rem;
+            border: 1px solid #e1e4e8;
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+        }
+        
+        .file-item:hover {
+            background: #f6f8fa;
+            border-color: #0366d6;
+        }
+        
+        .file-item.active {
+            background: #e3f2fd;
+            border-color: #0366d6;
+        }
+        
+        .file-name {
+            font-weight: 500;
+            color: #333;
+            flex: 1;
+        }
+        
+        .file-time {
+            font-size: 0.75rem;
+            color: #666;
+            margin-left: auto;
+        }
+        
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+        }
+        
+        /* 树形结构样式 */
+        .tree-node {
+            margin-left: 0;
+        }
+        
+        .tree-node.level-1 { margin-left: 20px; }
+        .tree-node.level-2 { margin-left: 40px; }
+        .tree-node.level-3 { margin-left: 60px; }
+        
+        .tree-folder {
+            background: #f8f9fa;
+            border-color: #d1d5da;
+            margin-bottom: 0.3rem;
+        }
+        
+        .tree-folder:hover {
+            background: #e9ecef;
+        }
+        
+        .tree-folder.expanded {
+            background: #e3f2fd;
+            border-color: #0366d6;
+        }
+        
+        .tree-folder.selected {
+            background: #fff3cd !important;
+            border-color: #ffc107 !important;
+            box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.25);
+        }
+        
+        .folder-icon {
+            display: inline-block;
+            margin-right: 8px;
+            font-size: 1rem;
+            min-width: 20px;
+        }
+        
+        .folder-toggle {
+            cursor: pointer;
+            user-select: none;
+            margin-right: 5px;
+            font-family: monospace;
+            font-weight: bold;
+        }
+        
+        .tree-file {
+            margin-left: 20px;
+            margin-bottom: 0.3rem;
+        }
+        
+        /* 拖拽样式 */
+        .draggable {
+            cursor: move;
+        }
+        
+        .dragging {
+            opacity: 0.5;
+        }
+        
+        .drop-target {
+            background: #e3f2fd !important;
+            border: 2px dashed #0366d6 !important;
+        }
+        
+        .drop-hover {
+            background: #f0f8ff !important;
+        }
+        
+        .config-btn {
+            width: 100%;
+            background: #0366d6;
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+        
+        .config-btn:hover {
+            background: #0256cc;
+        }
+        
+        .sidebar .new-file-btn {
+            background: #28a745;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 0.9rem;
+        }
+        
+        
+        .search-results {
+            padding: 0.5rem 0;
+        }
+        
+        .search-header {
+            font-weight: bold;
+            color: #0366d6;
+            padding: 0.5rem;
+            border-bottom: 1px solid #e1e4e8;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+        
+        .search-result-item {
+            padding: 0.5rem;
+            border-radius: 4px;
+            margin-bottom: 0.3rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            border: 1px solid #e1e4e8;
+        }
+        
+        .search-result-item:hover {
+            background-color: #f6f8fa;
+        }
+        
+        .search-result-item .file-path {
+            display: block;
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 0.2rem;
+        }
+        
+        .search-result-item mark {
+            background-color: #fff3cd;
+            padding: 0.1rem 0.2rem;
+            border-radius: 2px;
+        }
+        
+        .editor-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+        
+        .editor-header {
+            padding: 1rem;
+            border-bottom: 1px solid #e1e4e8;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 70px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            margin-bottom: 0;
+        }
+        
+        .file-path {
+            font-family: monospace;
+            color: #666;
+            font-size: 0.9rem;
+            flex: 1;
+            margin-right: 1rem;
+        }
+        
+        .editor-actions {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            flex-wrap: nowrap;
+            flex-shrink: 0;
+        }
+        
+        .save-btn, .delete-btn, .new-file-btn {
+            color: white;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            white-space: nowrap;
+            height: 40px;
+            min-width: 100px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+        
+        .save-btn {
+            background: #0366d6;
+        }
+        
+        .save-btn:hover {
+            background: #0256cc;
+            transform: translateY(-1px);
+        }
+        
+        .delete-btn {
+            background: #dc3545;
+        }
+        
+        .delete-btn:hover {
+            background: #c82333;
+            transform: translateY(-1px);
+        }
+        
+        .new-file-btn {
+            background: #28a745;
+        }
+        
+        .new-file-btn:hover {
+            background: #218838;
+            transform: translateY(-1px);
+        }
+        
+        .editor {
+            flex: 1;
+            border: none;
+            padding: 1rem;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+        }
+        
+        .welcome-message {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 1.1rem;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 0.8rem;
+            border-radius: 4px;
+            margin: 1rem;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 0.8rem;
+            border-radius: 4px;
+            margin: 1rem;
+        }
+        
+        /* 移动端样式 */
+        .mobile-header {
+            display: none;
+            background: white;
+            border-bottom: 1px solid #e1e4e8;
+            padding: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .mobile-current-folder {
+            font-size: 0.9rem;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        
+        .mobile-menu-btn {
+            background: #0366d6;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .mobile-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1001;
+        }
+        
+        .mobile-sidebar {
+            position: fixed;
+            top: 0;
+            left: -100%;
+            width: 80%;
+            max-width: 350px;
+            height: 100vh;
+            background: white;
+            z-index: 1002;
+            transition: left 0.3s ease;
+            overflow-y: auto;
+        }
+        
+        .mobile-sidebar.open {
+            left: 0;
+        }
+        
+        .mobile-sidebar-header {
+            padding: 1rem;
+            border-bottom: 1px solid #e1e4e8;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .mobile-close-btn {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        /* 自定义输入弹窗样式 */
+        .custom-prompt-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .custom-prompt-box {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            min-width: 400px;
+            max-width: 500px;
+        }
+        
+        .custom-prompt-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #333;
+        }
+        
+        .custom-prompt-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e1e4e8;
+            border-radius: 6px;
+            font-size: 1rem;
+            background: #ffffff;
+            color: #333;
+            margin-bottom: 1.5rem;
+        }
+        
+        .custom-prompt-input:focus {
+            outline: none;
+            border-color: #0366d6;
+            box-shadow: 0 0 0 3px rgba(3, 102, 214, 0.1);
+        }
+        
+        .custom-prompt-buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+        
+        .custom-prompt-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .custom-prompt-btn.confirm {
+            background: #28a745;
+            color: white;
+        }
+        
+        .custom-prompt-btn.cancel {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .custom-prompt-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .header {
+                display: none;
+            }
+            
+            .mobile-header {
+                display: block;
+            }
+            
+            .main-container {
+                height: calc(100vh - 80px);
+            }
+            
+            .sidebar {
+                display: none;
+            }
+            
+            .editor-container {
+                width: 100%;
+            }
+            
+            .editor-header {
+                padding: 0.8rem;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0.8rem;
+                min-height: auto;
+            }
+            
+            .file-path {
+                order: 2;
+                font-size: 0.9rem;
+                font-weight: bold;
+                color: #333;
+                text-align: center;
+                padding: 0.5rem;
+                background: #f8f9fa;
+                border-radius: 4px;
+                margin-right: 0;
+            }
+            
+            .editor-actions {
+                order: 1;
+                flex-wrap: nowrap;
+                gap: 0.4rem;
+                justify-content: space-between;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                grid-gap: 0.4rem;
+            }
+            
+            .save-btn, .delete-btn, .new-file-btn {
+                padding: 12px 8px;
+                font-size: 0.8rem;
+                height: 44px;
+                min-width: auto;
+                flex: 1;
+                text-align: center;
+            }
+            
+            .editor {
+                font-size: 16px; /* 防止iOS缩放 */
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">📝 G仓库MD管理</div>
+        <div class="user-info">
+            <span class="user-name" id="userName">加载中...</span>
+            <a href="/logout" class="logout-btn">退出</a>
+        </div>
+    </div>
+    
+    <!-- 移动端头部 -->
+    <div class="mobile-header">
+        <div class="mobile-current-folder" id="mobileCurrentFolder">当前目录: 未选择</div>
+        <button class="mobile-menu-btn" onclick="openMobileMenu()">📁 配置和文章列表</button>
+    </div>
+    
+    <!-- 移动端侧边栏遮罩 -->
+    <div class="mobile-overlay" id="mobileOverlay" onclick="closeMobileMenu()"></div>
+    
+    <!-- 移动端侧边栏 -->
+    <div class="mobile-sidebar" id="mobileSidebar">
+        <div class="mobile-sidebar-header">
+            <span>📝 G仓库MD管理</span>
+            <button class="mobile-close-btn" onclick="closeMobileMenu()">关闭</button>
+        </div>
+        <div id="mobileSidebarContent">
+            <!-- 移动端独立的配置区域 -->
+            <div class="repo-selector">
+                <button class="config-btn" onclick="toggleMobileConfig()">⚙️ 配置路径</button>
+                
+                <div id="mobileConfigPanel" style="display: none; margin-top: 1rem;">
+                    <div class="form-group">
+                        <label for="mobileRepoSelect">选择仓库:</label>
+                        <select id="mobileRepoSelect">
+                            <option value="">请选择仓库...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="mobileBranchSelect">选择分支:</label>
+                        <select id="mobileBranchSelect">
+                            <option value="">请先选择仓库</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="mobilePathInput">同步路径:</label>
+                        <input type="text" id="mobilePathInput" value="source/_posts" placeholder="例如: source/_posts">
+                    </div>
+                    
+                    <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                        <button onclick="saveMobileConfig()" style="flex: 2; padding: 8px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer;">保存配置</button>
+                        <button onclick="clearSavedConfig()" style="flex: 1; padding: 8px; background: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8rem;">清除</button>
+                        <button onclick="cancelMobileConfig()" style="flex: 1; padding: 8px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">取消</button>
+                    </div>
+                </div>
+                
+                <div id="mobileCurrentConfig" style="margin-top: 1rem; padding: 0.8rem; background: #f8f9fa; border-radius: 4px; font-size: 0.9rem;">
+                    <div><strong>当前仓库:</strong> <span id="mobileCurrentRepo">未选择</span></div>
+                    <div><strong>当前分支:</strong> <span id="mobileCurrentBranch">未选择</span></div>
+                    <div><strong>同步路径:</strong> <span id="mobileCurrentPath">source/_posts</span></div>
+                </div>
+            </div>
+            
+            <div style="padding: 1rem;">
+                <div id="mobileSelectedFolderInfo" style="margin-bottom: 1rem; padding: 0.5rem; background: #e3f2fd; border-radius: 4px; font-size: 0.9rem; display: none;">
+                    <strong>选中目录:</strong> <span id="mobileSelectedFolderPath">根目录</span>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <input type="text" id="mobileSearchInput" placeholder="🔍 搜索文章..." style="width: 100%; padding: 8px 12px; border: 1px solid #d1d5da; border-radius: 4px; font-size: 0.9rem;" oninput="searchFiles()">
+                </div>
+            </div>
+            
+            <div class="file-list" id="mobileFileList">
+                <div class="loading">请选择仓库和分支</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="repo-selector">
+                <button class="config-btn" onclick="toggleConfig()">⚙️ 配置路径</button>
+                
+                <div id="configPanel" style="display: none; margin-top: 1rem;">
+                    <div class="form-group">
+                        <label for="repoSelect">选择仓库:</label>
+                        <select id="repoSelect">
+                            <option value="">请选择仓库...</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="branchSelect">选择分支:</label>
+                        <select id="branchSelect">
+                            <option value="">请先选择仓库</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="pathInput">同步路径:</label>
+                        <input type="text" id="pathInput" value="source/_posts" placeholder="例如: source/_posts">
+                    </div>
+                    
+                    <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                        <button onclick="saveConfig()" style="flex: 2; padding: 8px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer;">保存配置</button>
+                        <button onclick="clearSavedConfig()" style="flex: 1; padding: 8px; background: #dc3545; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8rem;">清除</button>
+                        <button onclick="cancelConfig()" style="flex: 1; padding: 8px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">取消</button>
+                    </div>
+                </div>
+                
+                <div id="currentConfig" style="margin-top: 1rem; padding: 0.8rem; background: #f8f9fa; border-radius: 4px; font-size: 0.9rem;">
+                    <div><strong>当前仓库:</strong> <span id="currentRepo">未选择</span></div>
+                    <div><strong>当前分支:</strong> <span id="currentBranch">未选择</span></div>
+                    <div><strong>同步路径:</strong> <span id="currentPath">source/_posts</span></div>
+                </div>
+            </div>
+            
+            <div style="padding: 1rem;">
+                <div id="selectedFolderInfo" style="margin-bottom: 1rem; padding: 0.5rem; background: #e3f2fd; border-radius: 4px; font-size: 0.9rem; display: none;">
+                    <strong>选中目录:</strong> <span id="selectedFolderPath">根目录</span>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <input type="text" id="searchInput" placeholder="🔍 搜索文章..." style="width: 100%; padding: 8px 12px; border: 1px solid #d1d5da; border-radius: 4px; font-size: 0.9rem;" oninput="searchFiles()">
+                </div>
+            </div>
+            
+            <div class="file-list" id="fileList">
+                <div class="loading">请选择仓库和分支</div>
+            </div>
+        </div>
+        
+        <div class="editor-container">
+            <div id="welcomeMessage" class="welcome-message" style="display: none;">
+                选择左侧文件开始编辑，或在下方快速创建新文章
+            </div>
+            
+            <div id="quickCreatePanel" style="flex: 1; display: flex; flex-direction: column;">
+                <div class="editor-header">
+                    <div class="file-path" id="editorFilePath">选择文件开始编辑</div>
+                    <div class="editor-actions">
+                        <button class="new-file-btn" onclick="createNewFile()" style="background: #28a745; margin-right: 0.5rem;">📄 新建文章</button>
+                        <button class="save-btn" onclick="saveQuickArticle()">💾 保存文章</button>
+                        <button class="save-btn" onclick="clearQuickEditor()" style="background: #6c757d;">🗑️ 清空</button>
+                        <button class="delete-btn" onclick="deleteCurrentFile()" id="deleteFileBtn" style="display: none;">🗑️ 删除文章</button>
+                    </div>
+                </div>
+                <textarea class="editor" id="quickEditor" placeholder="快速创建文章，支持以下格式：&#10;&#10;# 文章标题&#10;文章内容...&#10;&#10;系统会自动识别 # 后的内容作为标题，并生成完整的 Front Matter"></textarea>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let currentRepo = null;
+        let currentBranch = null;
+        let currentPath = 'source/_posts';
+        let currentFile = null;
+        let files = [];
+        let fileTree = null;
+        let expandedFolders = new Set();
+        let hasUnsavedChanges = false;
+        let originalContent = '';
+        let selectedFolder = null;
+
+        // 自定义弹窗函数
+        function customPrompt(title, placeholder = '') {
+            return new Promise((resolve) => {
+                // 创建弹窗元素
+                const overlay = document.createElement('div');
+                overlay.className = 'custom-prompt-overlay';
+                
+                const box = document.createElement('div');
+                box.className = 'custom-prompt-box';
+                
+                const titleEl = document.createElement('div');
+                titleEl.className = 'custom-prompt-title';
+                titleEl.textContent = title;
+                
+                const input = document.createElement('input');
+                input.className = 'custom-prompt-input';
+                input.type = 'text';
+                input.placeholder = placeholder;
+                
+                const buttons = document.createElement('div');
+                buttons.className = 'custom-prompt-buttons';
+                
+                const confirmBtn = document.createElement('button');
+                confirmBtn.className = 'custom-prompt-btn confirm';
+                confirmBtn.textContent = '确定';
+                
+                const cancelBtn = document.createElement('button');
+                cancelBtn.className = 'custom-prompt-btn cancel';
+                cancelBtn.textContent = '取消';
+                
+                // 组装弹窗
+                buttons.appendChild(cancelBtn);
+                buttons.appendChild(confirmBtn);
+                box.appendChild(titleEl);
+                box.appendChild(input);
+                box.appendChild(buttons);
+                overlay.appendChild(box);
+                document.body.appendChild(overlay);
+                
+                // 聚焦输入框
+                setTimeout(() => input.focus(), 100);
+                
+                // 事件处理
+                const cleanup = () => {
+                    document.body.removeChild(overlay);
+                };
+                
+                confirmBtn.onclick = () => {
+                    const value = input.value.trim();
+                    cleanup();
+                    resolve(value || null);
+                };
+                
+                cancelBtn.onclick = () => {
+                    cleanup();
+                    resolve(null);
+                };
+                
+                // 按 Enter 确定，按 Escape 取消
+                input.onkeydown = (e) => {
+                    if (e.key === 'Enter') {
+                        confirmBtn.click();
+                    } else if (e.key === 'Escape') {
+                        cancelBtn.click();
+                    }
+                };
+                
+                // 点击遮罩层取消
+                overlay.onclick = (e) => {
+                    if (e.target === overlay) {
+                        cancelBtn.click();
+                    }
+                };
+            });
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUser();
+            loadRepos();
+            
+            // 绑定桌面端事件
+            document.getElementById('repoSelect').addEventListener('change', onRepoChange);
+            document.getElementById('branchSelect').addEventListener('change', onBranchChange);
+            
+            // 绑定移动端事件
+            bindMobileEvents();
+            
+            // 加载保存的配置
+            loadSavedConfig();
+            
+            // 更新当前配置显示
+            updateCurrentConfigDisplay();
+            
+            // 初始化移动端
+            initMobile();
+        });
+
+        // 加载用户信息
+        async function loadUser() {
+            try {
+                const response = await fetch('/api/user');
+                const user = await response.json();
+                currentUser = user;
+                document.getElementById('userName').textContent = user.login || user.name || '用户';
+            } catch (error) {
+                console.error('加载用户信息失败:', error);
+            }
+        }
+
+        // 加载仓库列表
+        async function loadRepos() {
+            try {
+                const response = await fetch('/api/repos');
+                const repos = await response.json();
+                
+                // 更新桌面端仓库选择器
+                const select = document.getElementById('repoSelect');
+                select.innerHTML = '<option value="">请选择仓库...</option>';
+                
+                repos.forEach(repo => {
+                    const option = document.createElement('option');
+                    option.value = repo.full_name;
+                    option.textContent = repo.full_name;
+                    select.appendChild(option);
+                });
+                
+                // 更新移动端仓库选择器
+                const mobileSelect = document.getElementById('mobileRepoSelect');
+                if (mobileSelect) {
+                    mobileSelect.innerHTML = '<option value="">请选择仓库...</option>';
+                    
+                    repos.forEach(repo => {
+                        const option = document.createElement('option');
+                        option.value = repo.full_name;
+                        option.textContent = repo.full_name;
+                        mobileSelect.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('加载仓库失败:', error);
+                showError('加载仓库失败: ' + error.message);
+            }
+        }
+
+        // 桌面端仓库选择改变
+        async function onRepoChange() {
+            const repoSelect = document.getElementById('repoSelect');
+            const branchSelect = document.getElementById('branchSelect');
+            
+            currentRepo = repoSelect.value;
+            if (!currentRepo) {
+                branchSelect.innerHTML = '<option value="">请先选择仓库</option>';
+                return;
+            }
+
+            try {
+                branchSelect.innerHTML = '<option value="">加载中...</option>';
+                const [owner, repo] = currentRepo.split('/');
+                const response = await fetch(`/api/repos/${owner}/${repo}/branches`);
+                const branches = await response.json();
+                
+                branchSelect.innerHTML = '<option value="">请选择分支...</option>';
+                branches.forEach(branch => {
+                    const option = document.createElement('option');
+                    option.value = branch.name;
+                    option.textContent = branch.name;
+                    if (branch.name === 'main' || branch.name === 'master') {
+                        option.selected = true;
+                    }
+                    branchSelect.appendChild(option);
+                });
+                
+                // 同步到移动端
+                syncToMobile();
+                
+                // 如果有默认分支被选中，自动加载文件
+                if (branchSelect.value) {
+                    currentBranch = branchSelect.value;
+                    loadFiles();
+                }
+            } catch (error) {
+                console.error('加载分支失败:', error);
+                showError('加载分支失败: ' + error.message);
+            }
+        }
+
+        // 桌面端分支选择改变
+        function onBranchChange() {
+            const branchSelect = document.getElementById('branchSelect');
+            currentBranch = branchSelect.value;
+            if (currentBranch) {
+                // 同步到移动端
+                syncToMobile();
+                loadFiles();
+            }
+        }
+
+        // 移动端仓库选择改变
+        async function onMobileRepoChange() {
+            const mobileRepoSelect = document.getElementById('mobileRepoSelect');
+            const mobileBranchSelect = document.getElementById('mobileBranchSelect');
+            
+            currentRepo = mobileRepoSelect.value;
+            if (!currentRepo) {
+                mobileBranchSelect.innerHTML = '<option value="">请先选择仓库</option>';
+                return;
+            }
+
+            try {
+                mobileBranchSelect.innerHTML = '<option value="">加载中...</option>';
+                const [owner, repo] = currentRepo.split('/');
+                const response = await fetch(`/api/repos/${owner}/${repo}/branches`);
+                const branches = await response.json();
+                
+                mobileBranchSelect.innerHTML = '<option value="">请选择分支...</option>';
+                branches.forEach(branch => {
+                    const option = document.createElement('option');
+                    option.value = branch.name;
+                    option.textContent = branch.name;
+                    if (branch.name === 'main' || branch.name === 'master') {
+                        option.selected = true;
+                    }
+                    mobileBranchSelect.appendChild(option);
+                });
+                
+                // 同步到桌面端
+                syncToDesktop();
+                
+                // 如果有默认分支被选中，自动加载文件
+                if (mobileBranchSelect.value) {
+                    currentBranch = mobileBranchSelect.value;
+                    loadFiles();
+                }
+            } catch (error) {
+                console.error('加载分支失败:', error);
+                showError('加载分支失败: ' + error.message);
+            }
+        }
+
+        // 移动端分支选择改变
+        function onMobileBranchChange() {
+            const mobileBranchSelect = document.getElementById('mobileBranchSelect');
+            currentBranch = mobileBranchSelect.value;
+            if (currentBranch) {
+                // 同步到桌面端
+                syncToDesktop();
+                loadFiles();
+            }
+        }
+
+        // 同步到移动端
+        function syncToMobile() {
+            const mobileRepoSelect = document.getElementById('mobileRepoSelect');
+            const mobileBranchSelect = document.getElementById('mobileBranchSelect');
+            
+            if (mobileRepoSelect && currentRepo) {
+                mobileRepoSelect.value = currentRepo;
+            }
+            if (mobileBranchSelect && currentBranch) {
+                mobileBranchSelect.value = currentBranch;
+            }
+        }
+
+        // 同步到桌面端
+        function syncToDesktop() {
+            const repoSelect = document.getElementById('repoSelect');
+            const branchSelect = document.getElementById('branchSelect');
+            
+            if (repoSelect && currentRepo) {
+                repoSelect.value = currentRepo;
+            }
+            if (branchSelect && currentBranch) {
+                branchSelect.value = currentBranch;
+            }
+        }
+
+        // 绑定移动端事件
+        function bindMobileEvents() {
+            const mobileRepoSelect = document.getElementById('mobileRepoSelect');
+            const mobileBranchSelect = document.getElementById('mobileBranchSelect');
+            
+            if (mobileRepoSelect && !mobileRepoSelect.hasAttribute('data-bound')) {
+                mobileRepoSelect.addEventListener('change', onMobileRepoChange);
+                mobileRepoSelect.setAttribute('data-bound', 'true');
+                console.log('移动端仓库选择器事件已绑定');
+            }
+            
+            if (mobileBranchSelect && !mobileBranchSelect.hasAttribute('data-bound')) {
+                mobileBranchSelect.addEventListener('change', onMobileBranchChange);
+                mobileBranchSelect.setAttribute('data-bound', 'true');
+                console.log('移动端分支选择器事件已绑定');
+            }
+        }
+
+        // 移动端配置面板控制
+        function toggleMobileConfig() {
+            const panel = document.getElementById('mobileConfigPanel');
+            if (panel.style.display === 'none') {
+                panel.style.display = 'block';
+                // 同步当前值到配置面板
+                document.getElementById('mobilePathInput').value = currentPath;
+                
+                // 等待仓库列表加载完成后设置选中值
+                setTimeout(() => {
+                    if (currentRepo) {
+                        const mobileRepoSelect = document.getElementById('mobileRepoSelect');
+                        mobileRepoSelect.value = currentRepo;
+                        // 触发仓库变化事件以加载分支
+                        onMobileRepoChange();
+                        
+                        // 再等待分支加载完成后设置分支值
+                        setTimeout(() => {
+                            if (currentBranch) {
+                                document.getElementById('mobileBranchSelect').value = currentBranch;
+                            }
+                        }, 500);
+                    }
+                }, 100);
+            } else {
+                panel.style.display = 'none';
+            }
+        }
+
+        // 保存移动端配置
+        function saveMobileConfig() {
+            const mobileRepoSelect = document.getElementById('mobileRepoSelect');
+            const mobileBranchSelect = document.getElementById('mobileBranchSelect');
+            const mobilePathInput = document.getElementById('mobilePathInput');
+            
+            if (!mobileRepoSelect.value) {
+                showError('请选择仓库');
+                return;
+            }
+            
+            if (!mobileBranchSelect.value) {
+                showError('请选择分支');
+                return;
+            }
+            
+            const newPath = mobilePathInput.value.trim();
+            if (!newPath) {
+                showError('路径不能为空');
+                return;
+            }
+            
+            // 更新配置
+            currentRepo = mobileRepoSelect.value;
+            currentBranch = mobileBranchSelect.value;
+            currentPath = newPath;
+            
+            // 保存到localStorage
+            const config = {
+                repo: currentRepo,
+                branch: currentBranch,
+                path: currentPath,
+                timestamp: Date.now()
+            };
+            localStorage.setItem('hexo-cms-config', JSON.stringify(config));
+            
+            // 同步到桌面端
+            syncToDesktop();
+            
+            // 更新显示
+            updateCurrentConfigDisplay();
+            
+            // 隐藏配置面板
+            document.getElementById('mobileConfigPanel').style.display = 'none';
+            
+            // 加载文件
+            loadFiles();
+            showSuccess('配置已保存并锁定');
+        }
+
+        // 取消移动端配置
+        function cancelMobileConfig() {
+            document.getElementById('mobileConfigPanel').style.display = 'none';
+        }
+
+        // 桌面端配置面板控制
+        function toggleConfig() {
+            const panel = document.getElementById('configPanel');
+            if (panel.style.display === 'none') {
+                panel.style.display = 'block';
+                // 同步当前值到配置面板
+                document.getElementById('pathInput').value = currentPath;
+                
+                // 等待仓库列表加载完成后设置选中值
+                setTimeout(() => {
+                    if (currentRepo) {
+                        const repoSelect = document.getElementById('repoSelect');
+                        repoSelect.value = currentRepo;
+                        // 触发仓库变化事件以加载分支
+                        onRepoChange();
+                        
+                        // 再等待分支加载完成后设置分支值
+                        setTimeout(() => {
+                            if (currentBranch) {
+                                document.getElementById('branchSelect').value = currentBranch;
+                            }
+                        }, 500);
+                    }
+                }, 100);
+            } else {
+                panel.style.display = 'none';
+            }
+        }
+        
+        // 保存桌面端配置
+        function saveConfig() {
+            const repoSelect = document.getElementById('repoSelect');
+            const branchSelect = document.getElementById('branchSelect');
+            const pathInput = document.getElementById('pathInput');
+            
+            if (!repoSelect.value) {
+                showError('请选择仓库');
+                return;
+            }
+            
+            if (!branchSelect.value) {
+                showError('请选择分支');
+                return;
+            }
+            
+            const newPath = pathInput.value.trim();
+            if (!newPath) {
+                showError('路径不能为空');
+                return;
+            }
+            
+            // 更新配置
+            currentRepo = repoSelect.value;
+            currentBranch = branchSelect.value;
+            currentPath = newPath;
+            
+            // 保存到localStorage
+            const config = {
+                repo: currentRepo,
+                branch: currentBranch,
+                path: currentPath,
+                timestamp: Date.now()
+            };
+            localStorage.setItem('hexo-cms-config', JSON.stringify(config));
+            
+            // 同步到移动端
+            syncToMobile();
+            
+            // 更新显示
+            updateCurrentConfigDisplay();
+            
+            // 隐藏配置面板
+            document.getElementById('configPanel').style.display = 'none';
+            
+            // 加载文件
+            loadFiles();
+            showSuccess('配置已保存并锁定');
+        }
+        
+        // 加载保存的配置
+        function loadSavedConfig() {
+            try {
+                const savedConfig = localStorage.getItem('hexo-cms-config');
+                if (savedConfig) {
+                    const config = JSON.parse(savedConfig);
+                    
+                    currentRepo = config.repo || null;
+                    currentBranch = config.branch || null;
+                    currentPath = config.path || 'source/_posts';
+                    
+                    console.log('加载保存的配置:', config);
+                    
+                    // 如果有完整配置，自动加载文件
+                    if (currentRepo && currentBranch) {
+                        // 延迟执行，等待仓库列表加载完成
+                        setTimeout(() => {
+                            // 同步到桌面端和移动端
+                            syncToDesktop();
+                            syncToMobile();
+                            loadFiles();
+                        }, 1000);
+                    }
+                }
+            } catch (error) {
+                console.error('加载配置失败:', error);
+            }
+        }
+        
+        // 清除保存的配置
+        function clearSavedConfig() {
+            localStorage.removeItem('hexo-cms-config');
+            currentRepo = null;
+            currentBranch = null;
+            currentPath = 'source/_posts';
+            updateCurrentConfigDisplay();
+            showSuccess('配置已清除');
+        }
+        
+        // 取消桌面端配置
+        function cancelConfig() {
+            document.getElementById('configPanel').style.display = 'none';
+        }
+        
+        // 更新当前配置显示
+        function updateCurrentConfigDisplay() {
+            // 更新桌面端显示
+            document.getElementById('currentRepo').textContent = currentRepo || '未选择';
+            document.getElementById('currentBranch').textContent = currentBranch || '未选择';
+            document.getElementById('currentPath').textContent = currentPath || 'source/_posts';
+            
+            // 更新移动端显示
+            const mobileCurrentRepo = document.getElementById('mobileCurrentRepo');
+            const mobileCurrentBranch = document.getElementById('mobileCurrentBranch');
+            const mobileCurrentPath = document.getElementById('mobileCurrentPath');
+            
+            if (mobileCurrentRepo) mobileCurrentRepo.textContent = currentRepo || '未选择';
+            if (mobileCurrentBranch) mobileCurrentBranch.textContent = currentBranch || '未选择';
+            if (mobileCurrentPath) mobileCurrentPath.textContent = currentPath || 'source/_posts';
+            
+            // 更新移动端头部显示
+            updateMobileCurrentFolder();
+        }
+
+        // 加载文件列表
+        async function loadFiles() {
+            if (!currentRepo || !currentBranch) return;
+
+            try {
+                const fileList = document.getElementById('fileList');
+                const mobileFileList = document.getElementById('mobileFileList');
+                
+                if (fileList) fileList.innerHTML = '<div class="loading">加载中...</div>';
+                if (mobileFileList) mobileFileList.innerHTML = '<div class="loading">加载中...</div>';
+
+                const [owner, repo] = currentRepo.split('/');
+                
+                // 加载文件树结构
+                const treeResponse = await fetch(`/api/filetree?owner=${owner}&repo=${repo}&branch=${currentBranch}&path=${currentPath}`);
+                fileTree = await treeResponse.json();
+                
+                // 同时加载平铺的文件列表（兼容性）
+                const filesResponse = await fetch(`/api/files?owner=${owner}&repo=${repo}&branch=${currentBranch}&path=${currentPath}`);
+                files = await filesResponse.json();
+                
+                renderFileTree();
+            } catch (error) {
+                console.error('加载文件失败:', error);
+                const errorMsg = '<div class="error">加载文件失败: ' + error.message + '</div>';
+                const fileList = document.getElementById('fileList');
+                const mobileFileList = document.getElementById('mobileFileList');
+                if (fileList) fileList.innerHTML = errorMsg;
+                if (mobileFileList) mobileFileList.innerHTML = errorMsg;
+            }
+        }
+
+        // 渲染文件树
+        function renderFileTree() {
+            const fileList = document.getElementById('fileList');
+            const mobileFileList = document.getElementById('mobileFileList');
+            
+            if (!fileTree || !fileTree.children || fileTree.children.length === 0) {
+                const emptyMsg = '<div class="loading">该目录下没有文件</div>';
+                if (fileList) fileList.innerHTML = emptyMsg;
+                if (mobileFileList) mobileFileList.innerHTML = emptyMsg;
+                return;
+            }
+
+            if (fileList) {
+                fileList.innerHTML = '';
+                renderTreeNode(fileTree, fileList, 0);
+            }
+            
+            if (mobileFileList) {
+                mobileFileList.innerHTML = '';
+                renderTreeNode(fileTree, mobileFileList, 0, true);
+            }
+        }
+        
+        // 递归渲染树节点
+        function renderTreeNode(node, container, level, isMobile = false) {
+            if (!node.children) return;
+            
+            // 分离文件和文件夹，并排序
+            const folders = node.children.filter(child => child.type === 'dir');
+            const files = node.children.filter(child => child.type === 'file');
+            
+            // 如果是根级别，先渲染文件，再渲染文件夹
+            const sortedChildren = level === 0 ? [...files, ...folders] : [...folders, ...files];
+            
+            sortedChildren.forEach(child => {
+                if (child.type === 'dir') {
+                    // 渲染目录
+                    const folderItem = document.createElement('div');
+                    folderItem.className = `file-item tree-folder tree-node level-${level}`;
+                    folderItem.setAttribute('data-folder-path', child.path);
+                    const isExpanded = expandedFolders.has(child.path);
+                    if (isExpanded) folderItem.classList.add('expanded');
+                    if (selectedFolder === child.path) folderItem.classList.add('selected');
+                    
+                    folderItem.innerHTML = `
+                        <div class="file-info">
+                            <span class="folder-toggle">${isExpanded ? '▼' : '▶'}</span>
+                            <span class="folder-icon">🗂️</span>
+                            <span class="file-name">${child.name}</span>
+                        </div>
+                    `;
+                    
+                    folderItem.onclick = (e) => {
+                        e.stopPropagation();
+                        toggleFolder(child.path, folderItem);
+                    };
+                    
+                    // 添加拖拽目标事件（仅桌面端）
+                    if (!isMobile) {
+                        folderItem.addEventListener('dragover', handleDragOver);
+                        folderItem.addEventListener('dragleave', handleDragLeave);
+                        folderItem.addEventListener('drop', (e) => handleDrop(e, child.path));
+                    }
+                    
+                    container.appendChild(folderItem);
+                    
+                    // 如果展开，渲染子节点
+                    if (isExpanded) {
+                        renderTreeNode(child, container, level + 1, isMobile);
+                    }
+                } else if (child.type === 'file') {
+                    // 渲染文件
+                    const fileItem = document.createElement('div');
+                    fileItem.className = `file-item tree-file tree-node level-${level}`;
+                    if (!isMobile) {
+                        fileItem.className += ' draggable';
+                        fileItem.draggable = true;
+                    }
+                    fileItem.onclick = () => {
+                        selectFile(child);
+                        if (isMobile) {
+                            closeMobileMenu();
+                        }
+                    };
+                    
+                    // 添加拖拽事件（仅桌面端）
+                    if (!isMobile) {
+                        fileItem.addEventListener('dragstart', (e) => handleDragStart(e, child));
+                        fileItem.addEventListener('dragend', handleDragEnd);
+                    }
+                    
+                    // 先显示默认时间，然后异步获取真实时间
+                    fileItem.innerHTML = `
+                        <div class="file-info">
+                            <span class="folder-icon">📝</span>
+                            <span class="file-name">${child.name}</span>
+                            <span class="file-time">加载中...</span>
+                        </div>
+                    `;
+                    
+                    container.appendChild(fileItem);
+                    
+                    // 异步获取并更新时间
+                    formatFileTime(child.path).then(timeStr => {
+                        const timeElement = fileItem.querySelector('.file-time');
+                        if (timeElement) {
+                            timeElement.textContent = timeStr;
+                        }
+                    });
+                }
+            });
+        }
+        
+        // 切换文件夹展开/收起
+        async function toggleFolder(folderPath, folderElement) {
+            // 检查是否有未保存的更改
+            if (hasUnsavedChanges && currentFile) {
+                const shouldSave = confirm('当前文件有未保存的更改，是否保存后继续？');
+                if (shouldSave) {
+                    await saveFile();
+                } else {
+                    // 用户选择不保存，重置状态
+                    hasUnsavedChanges = false;
+                }
+            }
+            
+            // 如果正在编辑文件，退出编辑界面
+            if (currentFile) {
+                exitEditMode();
+            }
+            
+            // 处理文件夹展开/收起逻辑
+            if (expandedFolders.has(folderPath)) {
+                // 收起文件夹
+                expandedFolders.delete(folderPath);
+                // 如果当前选中的是这个文件夹，回到根目录
+                if (selectedFolder === folderPath) {
+                    selectedFolder = currentPath; // 回到根目录
+                }
+            } else {
+                // 展开文件夹
+                expandedFolders.add(folderPath);
+                // 设置选中的文件夹（用于新建文章）
+                selectedFolder = folderPath;
+            }
+            
+            // 更新选中文件夹显示
+            updateSelectedFolderDisplay();
+            
+            renderFileTree();
+        }
+        
+        // 更新选中文件夹显示
+        function updateSelectedFolderDisplay() {
+            // 更新桌面端显示
+            const info = document.getElementById('selectedFolderInfo');
+            const pathSpan = document.getElementById('selectedFolderPath');
+            
+            if (selectedFolder) {
+                if (info) info.style.display = 'block';
+                if (pathSpan) pathSpan.textContent = selectedFolder;
+            } else {
+                if (info) info.style.display = 'none';
+                if (pathSpan) pathSpan.textContent = '根目录';
+            }
+            
+            // 更新移动端显示
+            const mobileInfo = document.getElementById('mobileSelectedFolderInfo');
+            const mobilePathSpan = document.getElementById('mobileSelectedFolderPath');
+            
+            if (selectedFolder) {
+                if (mobileInfo) mobileInfo.style.display = 'block';
+                if (mobilePathSpan) mobilePathSpan.textContent = selectedFolder;
+            } else {
+                if (mobileInfo) mobileInfo.style.display = 'none';
+                if (mobilePathSpan) mobilePathSpan.textContent = '根目录';
+            }
+            
+            // 更新所有文件夹的选中状态
+            document.querySelectorAll('.tree-folder').forEach(folder => {
+                folder.classList.remove('selected');
+            });
+            
+            // 高亮选中的文件夹
+            if (selectedFolder) {
+                const selectedElements = document.querySelectorAll(`[data-folder-path="${selectedFolder}"]`);
+                selectedElements.forEach(element => {
+                    element.classList.add('selected');
+                });
+            }
+            
+            // 更新移动端显示
+            updateMobileCurrentFolder();
+        }
+        
+        // 退出编辑模式
+        function exitEditMode() {
+            // 重置快速编辑器
+            document.getElementById('quickEditor').value = '';
+            const headerPath = document.getElementById('editorFilePath');
+            headerPath.textContent = '选择文件开始编辑';
+            
+            // 重置按钮
+            const saveBtn = document.querySelector('#quickCreatePanel .save-btn');
+            saveBtn.textContent = '💾 保存文章';
+            saveBtn.onclick = () => saveQuickArticle();
+            
+            // 隐藏删除按钮
+            const deleteBtn = document.getElementById('deleteFileBtn');
+            deleteBtn.style.display = 'none';
+            
+            currentFile = null;
+            hasUnsavedChanges = false;
+            originalContent = '';
+            
+            // 清除所有文件的选中状态
+            document.querySelectorAll('.file-item').forEach(item => item.classList.remove('active'));
+        }
+
+        // 选择文件 - 在快速编辑器中打开
+        async function selectFile(file) {
+            try {
+                // 加载文件内容
+                const [owner, repo] = currentRepo.split('/');
+                const response = await fetch(`/api/file/content?owner=${owner}&repo=${repo}&branch=${currentBranch}&path=${file.path}`);
+                const content = await response.json();
+                
+                // 在快速编辑器中显示文件内容
+                document.getElementById('quickEditor').value = content.content;
+                
+                // 更新当前文件信息
+                currentFile = {
+                    ...file,
+                    sha: content.sha,
+                    content: content.content
+                };
+                
+                // 更新快速编辑器的标题
+                const headerPath = document.getElementById('editorFilePath');
+                headerPath.textContent = `编辑文件: ${file.name}`;
+                
+                // 更新按钮
+                const saveBtn = document.querySelector('#quickCreatePanel .save-btn');
+                saveBtn.textContent = '💾 保存修改';
+                saveBtn.onclick = () => saveFileModification();
+                
+                // 显示删除按钮
+                const deleteBtn = document.getElementById('deleteFileBtn');
+                deleteBtn.style.display = 'inline-block';
+                
+                // 更新UI状态
+                document.querySelectorAll('.file-item').forEach(item => item.classList.remove('active'));
+                // 找到对应的文件项并添加active类
+                const fileItems = document.querySelectorAll('.file-item');
+                fileItems.forEach(item => {
+                    if (item.querySelector('.file-name') && item.querySelector('.file-name').textContent === file.name) {
+                        item.classList.add('active');
+                    }
+                });
+                
+                // 保存原始内容
+                originalContent = content.content;
+                hasUnsavedChanges = false;
+                
+            } catch (error) {
+                console.error('加载文件内容失败:', error);
+                showError('加载文件内容失败: ' + error.message);
+            }
+        }
+
+        // 创建新文件
+        async function createNewFile() {
+            if (!currentRepo || !currentBranch) {
+                showError('请先选择仓库和分支');
+                return;
+            }
+
+            const fileName = await customPrompt('输入文章标题', '请输入文章标题...');
+            if (!fileName) return;
+
+            // 获取目标目录：优先使用选中的文件夹，否则使用当前路径
+            let targetPath;
+            if (selectedFolder) {
+                targetPath = selectedFolder + '/' + fileName + '.md';
+            } else {
+                targetPath = currentPath + '/' + fileName + '.md';
+            }
+
+            const now = new Date();
+            const dateStr = now.toISOString().split('T')[0];
+            const timeStr = now.toTimeString().split(' ')[0];
+            
+            const frontMatter = `---
+title: ${fileName}
+date: ${dateStr} ${timeStr}
+tags: []
+categories: []
+---
+
+# ${fileName}
+
+在这里开始写作...
+`;
+
+            currentFile = {
+                name: fileName + '.md',
+                path: targetPath,
+                content: frontMatter,
+                sha: null // 新文件没有SHA
+            };
+
+            // 在快速编辑器中显示新文章
+            document.getElementById('quickEditor').value = frontMatter;
+            
+            // 更新编辑器标题
+            const headerPath = document.getElementById('editorFilePath');
+            headerPath.textContent = `新建文章: ${fileName}.md`;
+            
+            // 更新按钮状态 - 切换为保存修改模式
+            const saveBtn = document.querySelector('#quickCreatePanel .save-btn');
+            saveBtn.textContent = '💾 保存修改';
+            saveBtn.onclick = () => saveFileModification();
+            
+            // 显示删除按钮
+            const deleteBtn = document.getElementById('deleteFileBtn');
+            deleteBtn.style.display = 'inline-block';
+            
+            // 设置内容变化监听
+            originalContent = frontMatter;
+            hasUnsavedChanges = false;
+        }
+
+        // 保存文件修改
+        async function saveFileModification() {
+            if (!currentFile) return;
+
+            try {
+                const content = document.getElementById('quickEditor').value;
+                const [owner, repo] = currentRepo.split('/');
+                
+                const payload = {
+                    owner: owner,
+                    repo: repo,
+                    branch: currentBranch,
+                    path: currentFile.path,
+                    content: content,
+                    message: `Update ${currentFile.name}`,
+                    sha: currentFile.sha
+                };
+
+                const response = await fetch('/api/file', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    showSuccess('文件保存成功！');
+                    // 更新原始内容和状态
+                    originalContent = content;
+                    hasUnsavedChanges = false;
+                    // 重新加载文件列表
+                    loadFiles();
+                    // 退出编辑模式
+                    exitEditMode();
+                } else {
+                    const error = await response.json();
+                    showError('保存失败: ' + error.error);
+                }
+            } catch (error) {
+                console.error('保存文件失败:', error);
+                showError('保存文件失败: ' + error.message);
+            }
+        }
+
+        // 工具函数
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+        
+        async function formatFileTime(filePath) {
+            try {
+                // 尝试获取文件内容来提取创建时间
+                if (currentRepo && currentBranch) {
+                    const [owner, repo] = currentRepo.split('/');
+                    const response = await fetch(`/api/file/content?owner=${owner}&repo=${repo}&branch=${currentBranch}&path=${filePath}`);
+                    if (response.ok) {
+                        const content = await response.json();
+                        const fileContent = content.content;
+                        
+                        // 从文件内容的Front Matter中提取date字段
+                        const frontMatterMatch = fileContent.match(/^---\s*\n([\s\S]*?)\n---/);
+                        if (frontMatterMatch) {
+                            const frontMatter = frontMatterMatch[1];
+                            const dateMatch = frontMatter.match(/date:\s*(.+)/);
+                            if (dateMatch) {
+                                const dateStr = dateMatch[1].trim();
+                                // 提取日期部分 (YYYY-MM-DD)
+                                const datePart = dateStr.split(' ')[0];
+                                return datePart;
+                            }
+                        }
+                    }
+                }
+            } catch (error) {
+                console.log('获取文件时间失败:', error);
+            }
+            
+            // 如果无法从内容获取，尝试从文件名中提取时间信息
+            const fileName = filePath.split('/').pop();
+            
+            // 检查文件名是否包含日期格式 (YYYY-MM-DD)
+            const dateMatch = fileName.match(/(\d{4}-\d{2}-\d{2})/);
+            if (dateMatch) {
+                return dateMatch[1];
+            }
+            
+            // 检查文件名是否包含时间戳格式
+            const timestampMatch = fileName.match(/(\d{4})(\d{2})(\d{2})/);
+            if (timestampMatch) {
+                return `${timestampMatch[1]}-${timestampMatch[2]}-${timestampMatch[3]}`;
+            }
+            
+            // 如果没有找到日期，返回今天的日期
+            const today = new Date();
+            return today.toISOString().split('T')[0];
+        }
+
+        function showError(message) {
+            // 检查是否是GitHub API访问被拒绝的错误
+            if (message.includes('access denied') || message.includes('rate limited') || message.includes('expired')) {
+                const shouldRelogin = confirm('GitHub访问出现问题：' + message + '\n\n是否重新登录？');
+                if (shouldRelogin) {
+                    window.location.href = '/logout';
+                    return;
+                }
+            }
+            
+            // 创建更好的错误提示
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #dc3545;
+                color: white;
+                padding: 12px 20px;
+                border-radius: 6px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                z-index: 10000;
+                font-size: 14px;
+                max-width: 400px;
+                opacity: 0;
+                transform: translateX(100%);
+                transition: all 0.3s ease;
+                cursor: pointer;
+            `;
+            notification.textContent = '错误: ' + message;
+            notification.onclick = () => {
+                notification.style.opacity = '0';
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            };
+            document.body.appendChild(notification);
+            
+            // 显示动画
+            setTimeout(() => {
+                notification.style.opacity = '1';
+                notification.style.transform = 'translateX(0)';
+            }, 100);
+            
+            // 10秒后自动消失
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.style.opacity = '0';
+                    notification.style.transform = 'translateX(100%)';
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.parentNode.removeChild(notification);
+                        }
+                    }, 300);
+                }
+            }, 10000);
+        }
+
+        function showSuccess(message) {
+            // 创建自动消失的成功提示
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #28a745;
+                color: white;
+                padding: 12px 20px;
+                border-radius: 6px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                z-index: 10000;
+                font-size: 14px;
+                max-width: 300px;
+                opacity: 0;
+                transform: translateX(100%);
+                transition: all 0.3s ease;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            // 显示动画
+            setTimeout(() => {
+                notification.style.opacity = '1';
+                notification.style.transform = 'translateX(0)';
+            }, 100);
+            
+            // 3秒后自动消失
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+        
+        // 拖拽处理函数
+        let draggedFile = null;
+        
+        function handleDragStart(e, file) {
+            draggedFile = file;
+            e.currentTarget.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', JSON.stringify(file));
+            console.log('开始拖拽文件:', file);
+        }
+        
+        function handleDragEnd(e) {
+            e.currentTarget.classList.remove('dragging');
+            draggedFile = null;
+        }
+        
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            e.currentTarget.classList.add('drop-hover');
+        }
+        
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drop-hover');
+        }
+        
+        async function handleDrop(e, targetFolderPath) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drop-hover');
+            
+            // 尝试从多个来源获取拖拽的文件信息
+            let fileToMove = draggedFile;
+            
+            if (!fileToMove) {
+                try {
+                    const dragData = e.dataTransfer.getData('text/plain');
+                    if (dragData) {
+                        fileToMove = JSON.parse(dragData);
+                    }
+                } catch (err) {
+                    console.error('解析拖拽数据失败:', err);
+                }
+            }
+            
+            if (!fileToMove || !fileToMove.name) {
+                console.error('没有有效的拖拽文件信息:', fileToMove);
+                showError('拖拽操作失败：无法获取文件信息');
+                return;
+            }
+            
+            console.log('拖拽文件:', fileToMove.name, '到目录:', targetFolderPath);
+            
+            // 确认移动操作
+            const confirmMove = confirm(`确定要将 "${fileToMove.name}" 移动到 "${targetFolderPath}" 目录吗？`);
+            if (!confirmMove) return;
+            
+            try {
+                // 构建新的文件路径
+                const newPath = targetFolderPath + '/' + fileToMove.name;
+                
+                // 如果路径相同，不需要移动
+                if (newPath === fileToMove.path) {
+                    showError('文件已在目标目录中');
+                    return;
+                }
+                
+                console.log('开始移动文件从', fileToMove.path, '到', newPath);
+                
+                // 获取文件内容
+                const [owner, repo] = currentRepo.split('/');
+                const contentResponse = await fetch(`/api/file/content?owner=${owner}&repo=${repo}&branch=${currentBranch}&path=${fileToMove.path}`);
+                
+                if (!contentResponse.ok) {
+                    throw new Error('获取文件内容失败: ' + contentResponse.status);
+                }
+                
+                const contentData = await contentResponse.json();
+                console.log('获取到文件内容，长度:', contentData.content.length);
+                
+                // 创建新文件
+                const createPayload = {
+                    owner: owner,
+                    repo: repo,
+                    branch: currentBranch,
+                    path: newPath,
+                    content: contentData.content,
+                    message: `Move ${fileToMove.name} to ${targetFolderPath}`,
+                    sha: null
+                };
+                
+                console.log('创建新文件:', createPayload);
+                
+                const createResponse = await fetch('/api/file', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(createPayload)
+                });
+                
+                if (!createResponse.ok) {
+                    const error = await createResponse.json();
+                    console.error('创建文件失败:', error);
+                    showError('移动失败: ' + (error.error || '创建新文件失败'));
+                    return;
+                }
+                
+                console.log('新文件创建成功，开始删除原文件');
+                
+                // 删除原文件
+                const deletePayload = {
+                    owner: owner,
+                    repo: repo,
+                    branch: currentBranch,
+                    path: fileToMove.path,
+                    message: `Move ${fileToMove.name} to ${targetFolderPath}`,
+                    sha: fileToMove.sha
+                };
+                
+                const deleteResponse = await fetch('/api/file', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(deletePayload)
+                });
+                
+                if (deleteResponse.ok) {
+                    showSuccess(`文件已成功移动到 ${targetFolderPath}`);
+                    
+                    // 如果移动的是当前编辑的文件，更新编辑器
+                    if (currentFile && currentFile.path === fileToMove.path) {
+                        currentFile.path = newPath;
+                        currentFile.sha = null; // 新文件的SHA会不同
+                        document.getElementById('filePath').textContent = newPath;
+                    }
+                    
+                    // 重新加载文件列表
+                    loadFiles();
+                } else {
+                    const error = await deleteResponse.json();
+                    console.error('删除原文件失败:', error);
+                    showError('删除原文件失败: ' + (error.error || '未知错误'));
+                }
+                
+            } catch (error) {
+                console.error('移动文件失败:', error);
+                showError('移动文件失败: ' + error.message);
+            }
+        }
+        
+        // 快速新建文章功能
+        function saveQuickArticle() {
+            if (!currentRepo || !currentBranch) {
+                showError('请先配置仓库和分支');
+                return;
+            }
+            
+            const content = document.getElementById('quickEditor').value.trim();
+            if (!content) {
+                showError('请输入文章内容');
+                return;
+            }
+            
+            // 解析标题
+            let title = '';
+            let articleContent = content;
+            
+            // 检查是否以 # 开头
+            const lines = content.split('\n');
+            const firstLine = lines[0].trim();
+            
+            if (firstLine.startsWith('# ')) {
+                title = firstLine.substring(2).trim();
+                // 移除第一行，剩余内容作为文章内容
+                articleContent = lines.slice(1).join('\n').trim();
+            } else {
+                // 如果没有 # 标题，提示用户输入
+                title = prompt('请输入文章标题:');
+                if (!title) return;
+            }
+            
+            // 生成文件名（移除特殊字符）
+            const fileName = title.replace(/[^\w\u4e00-\u9fa5\s-]/g, '').replace(/\s+/g, '-') + '.md';
+            
+            // 获取目标目录
+            let targetPath;
+            if (selectedFolder && selectedFolder !== currentPath) {
+                targetPath = selectedFolder + '/' + fileName;
+            } else {
+                targetPath = currentPath + '/' + fileName;
+            }
+            
+            // 生成当前时间
+            const now = new Date();
+            const dateStr = now.toISOString().split('T')[0];
+            const timeStr = now.toTimeString().split(' ')[0];
+            
+            // 生成完整的 Markdown 内容
+            const fullContent = `---
+title: ${title}
+date: ${dateStr} ${timeStr}
+tags: []
+categories: []
+---
+
+# ${title}
+
+${articleContent}
+`;
+            
+            // 保存文件
+            saveArticleToGitHub(targetPath, fullContent, fileName);
+        }
+        
+        // 保存文章到 GitHub
+        async function saveArticleToGitHub(path, content, fileName) {
+            try {
+                const [owner, repo] = currentRepo.split('/');
+                
+                const payload = {
+                    owner: owner,
+                    repo: repo,
+                    branch: currentBranch,
+                    path: path,
+                    content: content,
+                    message: `Add new article: ${fileName}`,
+                    sha: null
+                };
+                
+                const response = await fetch('/api/file', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (response.ok) {
+                    showSuccess(`文章 "${fileName}" 已成功保存到 ${path}`);
+                    // 清空编辑器
+                    document.getElementById('quickEditor').value = '';
+                    // 重新加载文件列表
+                    loadFiles();
+                } else {
+                    const error = await response.json();
+                    showError('保存失败: ' + (error.error || '未知错误'));
+                }
+            } catch (error) {
+                console.error('保存文章失败:', error);
+                showError('保存文章失败: ' + error.message);
+            }
+        }
+        
+        // 清空快速编辑器
+        function clearQuickEditor() {
+            if (confirm('确定要清空编辑器内容吗？')) {
+                document.getElementById('quickEditor').value = '';
+            }
+        }
+        
+        // 删除当前文件
+        async function deleteCurrentFile() {
+            if (!currentFile) {
+                showError('没有选中要删除的文件');
+                return;
+            }
+            
+            const confirmDelete = confirm(`确定要删除文件 "${currentFile.name}" 吗？此操作不可撤销！`);
+            if (!confirmDelete) return;
+            
+            try {
+                const [owner, repo] = currentRepo.split('/');
+                
+                const payload = {
+                    owner: owner,
+                    repo: repo,
+                    branch: currentBranch,
+                    path: currentFile.path,
+                    message: `Delete ${currentFile.name}`,
+                    sha: currentFile.sha
+                };
+                
+                const response = await fetch('/api/file', {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (response.ok) {
+                    showSuccess(`文件 "${currentFile.name}" 已成功删除`);
+                    // 退出编辑模式
+                    exitEditMode();
+                    // 重新加载文件列表
+                    loadFiles();
+                } else {
+                    const error = await response.json();
+                    showError('删除失败: ' + (error.error || '未知错误'));
+                }
+            } catch (error) {
+                console.error('删除文件失败:', error);
+                showError('删除文件失败: ' + error.message);
+            }
+        }
+        
+        // 移动端功能
+        function initMobile() {
+            // 检测是否为移动设备
+            const isMobile = window.innerWidth <= 768;
+            if (isMobile) {
+                // 绑定移动端事件
+                bindMobileEvents();
+                
+                // 监听窗口大小变化
+                window.addEventListener('resize', function() {
+                    if (window.innerWidth <= 768) {
+                        bindMobileEvents();
+                    }
+                });
+            }
+        }
+        
+        function openMobileMenu() {
+            // 如果没有配置仓库和分支，先加载
+            if (!currentRepo || !currentBranch) {
+                // 尝试加载保存的配置
+                loadSavedConfig();
+            }
+            
+            // 如果有配置但文件列表为空，重新加载文件
+            if (currentRepo && currentBranch && (!fileTree || !fileTree.children || fileTree.children.length === 0)) {
+                loadFiles();
+            }
+            
+            const overlay = document.getElementById('mobileOverlay');
+            const sidebar = document.getElementById('mobileSidebar');
+            
+            overlay.style.display = 'block';
+            sidebar.classList.add('open');
+            
+            // 防止背景滚动
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeMobileMenu() {
+            const overlay = document.getElementById('mobileOverlay');
+            const sidebar = document.getElementById('mobileSidebar');
+            
+            overlay.style.display = 'none';
+            sidebar.classList.remove('open');
+            
+            // 恢复背景滚动
+            document.body.style.overflow = '';
+        }
+        
+        // 更新移动端当前目录显示
+        function updateMobileCurrentFolder() {
+            const mobileCurrentFolder = document.getElementById('mobileCurrentFolder');
+            if (mobileCurrentFolder) {
+                let displayPath = currentPath || 'source/_posts';
+                if (selectedFolder && selectedFolder !== currentPath) {
+                    displayPath = selectedFolder;
+                }
+                mobileCurrentFolder.textContent = `当前目录: ${displayPath}`;
+            }
+        }
+        
+        // 搜索文件功能
+        function searchFiles() {
+            const searchInput = document.getElementById('searchInput');
+            const mobileSearchInput = document.getElementById('mobileSearchInput');
+            
+            // 获取搜索词，优先使用当前活跃的输入框
+            let searchTerm = '';
+            if (window.innerWidth <= 768 && mobileSearchInput) {
+                searchTerm = mobileSearchInput.value.toLowerCase().trim();
+                // 同步到桌面端
+                if (searchInput) searchInput.value = mobileSearchInput.value;
+            } else if (searchInput) {
+                searchTerm = searchInput.value.toLowerCase().trim();
+                // 同步到移动端
+                if (mobileSearchInput) mobileSearchInput.value = searchInput.value;
+            }
+            
+            if (searchTerm === '') {
+                // 清空搜索时重新渲染文件树
+                renderFileTree();
+                return;
+            }
+            
+            // 收集所有匹配的文件
+            const matchedFiles = [];
+            
+            function collectMatches(node) {
+                if (!node || !node.children) return;
+                
+                node.children.forEach(child => {
+                    if (child.type === 'file') {
+                        const fileName = child.name.toLowerCase();
+                        if (fileName.includes(searchTerm)) {
+                            matchedFiles.push(child);
+                        }
+                    } else if (child.type === 'dir') {
+                        collectMatches(child);
+                    }
+                });
+            }
+            
+            collectMatches(fileTree);
+            
+            // 按名称排序
+            matchedFiles.sort((a, b) => a.name.localeCompare(b.name));
+            
+            // 渲染搜索结果
+            const fileList = document.getElementById('fileList');
+            const mobileFileList = document.getElementById('mobileFileList');
+            
+            let html = '<div class="search-results">';
+            html += `<div class="search-header">搜索结果 (${matchedFiles.length}个文件)</div>`;
+            
+            matchedFiles.forEach(file => {
+                const fileName = file.name;
+                const highlightedName = fileName.replace(
+                    new RegExp(`(${searchTerm})`, 'gi'),
+                    '<mark>$1</mark>'
+                );
+                
+                html += `
+                    <div class="tree-file search-result-item" data-file-path="${file.path}" onclick="selectFile(${JSON.stringify(file).replace(/"/g, '&quot;')})">
+                        <span class="file-icon">📄</span>
+                        <span class="file-name">${highlightedName}</span>
+                        <span class="file-path">${file.path}</span>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            
+            if (fileList) fileList.innerHTML = html;
+            if (mobileFileList) mobileFileList.innerHTML = html;
+        }
+        
+    </script>
+</body>
+</html>

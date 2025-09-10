@@ -1,0 +1,11 @@
+---
+applications:
+- name: shy
+  memory: 512M
+  disk_quota: 1G
+  instances: 1
+  buildpacks:
+  - go_buildpack
+  env:
+    GOVERSION: go1.23
+    GO_INSTALL_PACKAGE_SPEC: .
